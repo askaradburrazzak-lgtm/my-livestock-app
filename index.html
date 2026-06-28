@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Учёт скота</title>
+  <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogItCj0YfQtdGCINGB0LrQvtGC0LAiLAogICJzaG9ydF9uYW1lIjogItCj0YfQtdGC0LzQuNC6IiwKICAiZGVzY3JpcHRpb24iOiAi0JLRg9GH0LXRgiDQutC70LjQtdC90YLQvtCyINC4INGE0LjQvdCw0L3RgdC+0LIiLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiIzFhMWExYSIsCiAgInRoZW1lX2NvbG9yIjogIiMxYTFhMWEiLAogICJpY29ucyI6IFsKICAgIHsKICAgICAgInNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWwsJTNDc3ZnIHhtbG5zPSdodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2Zycgdmlld0JveD0nMCAwIDUwMCA1MDAnJTNFJTNDcmVjdCB3aWR0aD0nNTAwJyBoZWlnaHQ9JzUwMCcgZmlsbD0nJTIzMjJjNTVlJy8lM0UlM0N0ZXh0IHg9JzI1MCcgeT0nMjUwJyBmb250LXNpemU9JzI4MCcgdGV4dC1hbmNob3I9J21pZGRsZScgZHk9Jy4zNScgZm9udC1mYW1pbHk9J3NhbnMtc2VyaWYnIGZpbGw9J3doaXRlJz4lRDAlQkElRDAlQkUlRDAlQkQlM0MvdGV4dCUzRSUzQy9zdmclM0UiLAogICAgICAic2l6ZXMiOiAiNTEyeDUxMiIsCiAgICAgICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiLAogICAgICAicHVycG9zZSI6ICJhbnkgbWFzayBhbnlsYW5nIgogICAgfQogIF0KfQ==" />
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      background:#1a1a1a;
+      color:#eee;
+      font-family:'Segoe UI',Roboto,system-ui,sans-serif;
+      padding:16px 12px 80px;
+      min-height:100vh;
+    }
+    .header {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:20px;
+      padding-bottom:10px;
+      border-bottom:1px solid #333;
+    }
+    .header h1 { font-size:1.5rem; font-weight:500; color:#fff; }
+    .header-actions { display:flex; gap:10px; }
+    .icon-btn {
+      background:none;
+      border:none;
+      color:#aaa;
+      font-size:1.7rem;
+      cursor:pointer;
+      padding:4px 8px;
+      border-radius:8px;
+      transition:background 0.2s;
+      line-height:1;
+    }
+    .icon-btn:active { background:#2a2a2a; color:#fff; }
+    .refresh-btn { font-size:1.4rem; }
+    .setup-message {
+      background:#2a2a2a;
+      padding:30px 20px;
+      border-radius:16px;
+      text-align:center;
+      margin-top:30px;
+    }
+    .setup-message p { font-size:1.1rem; line-height:1.6; color:#ccc; }
+    .setup-message .hint { color:#22c55e; font-weight:500; }
+    .client-card {
+      background:#2a2a2a;
+      border-radius:16px;
+      padding:16px 18px;
+      margin-bottom:14px;
+      box-shadow:0 2px 8px rgba(0,0,0,0.3);
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .client-row {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .client-name { font-size:1.2rem; font-weight:600; color:#fff; }
+    .client-phone { color:#aaa; font-size:0.9rem; }
+    .client-stats {
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px 20px;
+      font-size:0.95rem;
+      color:#ccc;
+      margin:4px 0;
+    }
+    .client-stats span { display:inline-flex; align-items:center; gap:4px; }
+    .stat-label { color:#888; margin-right:2px; }
+    .stat-value { font-weight:500; color:#eee; }
+    .debt { font-weight:600; }
+    .debt.positive { color:#f87171; }
+    .debt.zero { color:#22c55e; }
+    .pay-btn {
+      background:#22c55e;
+      color:#1a1a1a;
+      border:none;
+      border-radius:30px;
+      padding:8px 20px;
+      font-weight:600;
+      font-size:0.95rem;
+      cursor:pointer;
+      transition:background 0.2s, transform 0.1s;
+      min-width:120px;
+      align-self:flex-end;
+    }
+    .pay-btn:active { transform:scale(0.96); }
+    .pay-btn:disabled {
+      background:#444;
+      color:#777;
+      cursor:not-allowed;
+      transform:none;
+    }
+    .pay-btn.pending { background:#f59e0b; color:#1a1a1a; }
+    .sync-status {
+      text-align:center;
+      font-size:0.8rem;
+      color:#888;
+      margin:12px 0 4px;
+    }
+    .sync-status.online { color:#22c55e; }
+    .sync-status.offline { color:#f87171; }
+    .modal-overlay {
+      position:fixed;
+      top:0; left:0; width:100%; height:100%;
+      background:rgba(0,0,0,0.7);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+      z-index:999;
+      backdrop-filter:blur(4px);
+    }
+    .modal-overlay.active { display:flex; }
+    .modal {
+      background:#2a2a2a;
+      border-radius:20px;
+      padding:28px 22px;
+      max-width:400px;
+      width:100%;
+      box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    }
+    .modal h2 { font-size:1.3rem; margin-bottom:10px; color:#fff; }
+    .modal p { color:#aaa; font-size:0.95rem; margin-bottom:16px; }
+    .modal label { display:block; font-size:0.9rem; color:#ccc; margin-bottom:4px; }
+    .modal input {
+      width:100%;
+      padding:12px 14px;
+      border-radius:12px;
+      border:1px solid #444;
+      background:#1a1a1a;
+      color:#fff;
+      font-size:0.95rem;
+      margin-bottom:18px;
+      outline:none;
+      transition:border 0.2s;
+    }
+    .modal input:focus { border-color:#22c55e; }
+    .modal-actions { display:flex; gap:12px; justify-content:flex-end; }
+    .modal-actions button {
+      padding:10px 24px;
+      border-radius:30px;
+      border:none;
+      font-weight:600;
+      cursor:pointer;
+      transition:background 0.2s;
+    }
+    .btn-secondary { background:#444; color:#ccc; }
+    .btn-secondary:active { background:#555; }
+    .btn-primary { background:#22c55e; color:#1a1a1a; }
+    .btn-primary:active { background:#1aa34a; }
+    .empty { text-align:center; color:#888; margin-top:40px; font-size:1rem; }
+    .footer { text-align:center; font-size:0.7rem; color:#555; margin-top:30px; border-top:1px solid #2a2a2a; padding-top:16px; }
+    .error-toast {
+      background:#f87171;
+      color:#1a1a1a;
+      padding:10px 16px;
+      border-radius:12px;
+      margin:10px 0;
+      font-weight:500;
+      display:none;
+    }
+    .error-toast.show { display:block; }
+    .queue-clear {
+      background:none;
+      border:1px solid #555;
+      color:#aaa;
+      border-radius:20px;
+      padding:4px 12px;
+      font-size:0.7rem;
+      cursor:pointer;
+      margin-left:6px;
+    }
+    .queue-clear:active { background:#333; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐮 Учёт скота</h1>
+  <div class="header-actions">
+    <button class="icon-btn refresh-btn" id="refreshBtn" title="Обновить данные">↻</button>
+    <button class="icon-btn" id="settingsBtn" title="Настройки">⚙</button>
+  </div>
+</div>
+
+<div id="syncStatus" class="sync-status">⚡ Проверка сети...</div>
+<div id="errorToast" class="error-toast"></div>
+
+<div id="mainContent">
+  <!-- список или сообщение -->
+</div>
+
+<div class="footer">Работает офлайн · данные в вашей таблице</div>
+
+<!-- Модалка настроек -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>⚙ Настройки</h2>
+    <p>Вставьте URL вашего веб-приложения Google Sheets.</p>
+    <label for="urlInput">URL таблицы</label>
+    <input type="url" id="urlInput" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="modal-actions">
+      <button class="btn-secondary" id="cancelSettings">Отмена</button>
+      <button class="btn-primary" id="saveSettings">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ---- КОНФИГ (из ваших ответов) ----
+  const TARIFF = 3500;
+  const CURRENCY = 'тг';
+  const LANG = 'ru';
+
+  // ---- Глобальные ----
+  let currentUrl = '';
+  let clients = [];
+  let pendingQueue = [];
+  let isOnline = navigator.onLine;
+
+  const mainContent = document.getElementById('mainContent');
+  const syncStatus = document.getElementById('syncStatus');
+  const errorToast = document.getElementById('errorToast');
+  const settingsModal = document.getElementById('settingsModal');
+  const urlInput = document.getElementById('urlInput');
+  const refreshBtn = document.getElementById('refreshBtn');
+
+  // ---- Локализация (русский) ----
+  function t(key) {
+    const dict = {
+      setupTitle: 'Настройте приложение',
+      setupDesc: 'Нажмите на шестерёнку ⚙ и укажите URL вашей Google Таблицы.',
+      setupHint: 'Перейдите в настройки',
+      debtLabel: 'Долг:',
+      paidLabel: 'Оплачено:',
+      headsLabel: 'Голов:',
+      payButton: 'Оплатить полностью',
+      payPending: '⏳ Отправка...',
+      noDebt: 'Нет долга',
+      syncOnline: '🟢 Онлайн · синхронизация активна',
+      syncOffline: '🔴 Офлайн · изменения сохранятся',
+      syncPending: '⏳ Есть неотправленные платежи',
+      emptyList: 'Нет клиентов. Загрузите данные или проверьте таблицу.',
+      errorFetch: 'Ошибка загрузки данных. Проверьте URL и интернет.',
+      saveSuccess: 'URL сохранён!',
+      saveError: 'Пожалуйста, введите корректный URL.',
+      phoneEmpty: '—'
+    };
+    return dict[key] || key;
+  }
+
+  // ---- Работа с localStorage ----
+  function loadStorage() {
+    try {
+      const u = localStorage.getItem('sheetUrl');
+      if (u) currentUrl = u;
+      const q = localStorage.getItem('pendingQueue');
+      if (q) pendingQueue = JSON.parse(q) || [];
+      const c = localStorage.getItem('clientsCache');
+      if (c) clients = JSON.parse(c) || [];
+    } catch(e) { console.warn('loadStorage error', e); }
+  }
+  function saveUrl(u) {
+    currentUrl = u;
+    localStorage.setItem('sheetUrl', u);
+    clients = [];
+    localStorage.removeItem('clientsCache');
+  }
+  function saveClients(data) {
+    clients = data;
+    localStorage.setItem('clientsCache', JSON.stringify(data));
+  }
+  function saveQueue() {
+    localStorage.setItem('pendingQueue', JSON.stringify(pendingQueue));
+  }
+
+  // ---- Форматирование ----
+  function fmt(n) { return Number(n).toLocaleString('ru-RU'); }
+
+  // ---- Сетевые запросы ----
+  async function fetchData(url) {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+    const lines = text.split('\n').filter(l => l.trim() !== '');
+    if (lines.length < 2) throw new Error('Недостаточно данных');
+    const headers = lines[0].split('\t');
+    const nameIdx = headers.indexOf('Имя');
+    const phoneIdx = headers.indexOf('Телефон');
+    const headsIdx = headers.indexOf('Голов');
+    const paidIdx = headers.indexOf('Оплачено');
+    if (nameIdx === -1 || phoneIdx === -1 || headsIdx === -1 || paidIdx === -1)
+      throw new Error('Неверный заголовок');
+    const result = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split('\t');
+      if (cols.length < 4) continue;
+      const name = cols[nameIdx]?.trim() || '';
+      const phone = cols[phoneIdx]?.trim() || '';
+      const heads = parseFloat(cols[headsIdx]) || 0;
+      const paid = parseFloat(cols[paidIdx]) || 0;
+      if (name) {   // только имя обязательно
+        result.push({ name, phone, heads, paid });
+      }
+    }
+    return result;
+  }
+
+  async function sendPayment(url, name, phone, paid) {
+    const fd = new FormData();
+    fd.append('name', name);
+    fd.append('phone', phone || '');
+    fd.append('paid', paid.toString());
+    const resp = await fetch(url, { method: 'POST', body: fd });
+    const text = await resp.text();
+    return text.trim() === 'SUCCESS';
+  }
+
+  // ---- Синхронизация очереди ----
+  async function syncQueue() {
+    if (!currentUrl || pendingQueue.length === 0) return;
+    if (!isOnline) { updateStatus(); return; }
+    // Копируем очередь, чтобы не потерять при ошибках
+    const toSend = [...pendingQueue];
+    const failed = [];
+    for (const item of toSend) {
+      const ok = await sendPayment(currentUrl, item.name, item.phone, item.paid);
+      if (ok) {
+        // удаляем из очереди (по индексу)
+        const idx = pendingQueue.findIndex(p => p.name === item.name && p.phone === item.phone && p.paid === item.paid);
+        if (idx !== -1) pendingQueue.splice(idx, 1);
+      } else {
+        failed.push(item);
+        // покажем ошибку
+        showError('Ошибка оплаты для ' + item.name + (item.phone ? ' ('+item.phone+')' : ''));
+      }
+    }
+    saveQueue();
+    updateStatus();
+    if (pendingQueue.length === 0) {
+      await refreshData();
+    } else {
+      // если остались неотправленные, они будут ждать следующей синхронизации
+    }
+  }
+
+  // ---- Обновление данных (GET) ----
+  async function refreshData() {
+    if (!currentUrl) { renderSetup(); return; }
+    if (!isOnline) {
+      if (clients.length) renderList(); else renderEmpty('Нет интернета и нет кэша.');
+      updateStatus();
+      return;
+    }
+    try {
+      const data = await fetchData(currentUrl);
+      saveClients(data);
+      renderList();
+      updateStatus();
+    } catch (err) {
+      console.error('refresh error', err);
+      showError('Ошибка загрузки: ' + err.message);
+      if (clients.length) renderList();
+      else renderEmpty('Ошибка загрузки. Проверьте URL и интернет.');
+      updateStatus();
+    }
+  }
+
+  // ---- Рендеринг ----
+  function renderSetup() {
+    mainContent.innerHTML = `
+      <div class="setup-message">
+        <p>${t('setupTitle')}</p>
+        <p>${t('setupDesc')}</p>
+        <p><span class="hint">${t('setupHint')}</span></p>
+      </div>
+    `;
+  }
+
+  function renderEmpty(msg) {
+    mainContent.innerHTML = `<div class="empty">${msg || t('emptyList')}</div>`;
+  }
+
+  function renderList() {
+    if (!clients || clients.length === 0) {
+      renderEmpty(t('emptyList'));
+      return;
+    }
+    let html = '';
+    for (const c of clients) {
+      const debt = (c.heads * TARIFF) - c.paid;
+      const debtPos = debt > 0;
+      const debtDisplay = debtPos ? fmt(debt) : '0';
+      const debtClass = debtPos ? 'positive' : 'zero';
+      const phoneDisplay = c.phone || t('phoneEmpty');
+      const isPending = pendingQueue.some(p => p.name === c.name && p.phone === c.phone);
+      const payDisabled = !debtPos || isPending || !isOnline;
+      const payText = isPending ? t('payPending') : t('payButton');
+
+      html += `
+        <div class="client-card" data-name="${c.name}" data-phone="${c.phone}">
+          <div class="client-row">
+            <span class="client-name">${c.name}</span>
+            <span class="client-phone">📞 ${phoneDisplay}</span>
+          </div>
+          <div class="client-stats">
+            <span><span class="stat-label">${t('headsLabel')}</span> <span class="stat-value">${fmt(c.heads)}</span></span>
+            <span><span class="stat-label">${t('paidLabel')}</span> <span class="stat-value">${fmt(c.paid)} ${CURRENCY}</span></span>
+            <span><span class="stat-label">${t('debtLabel')}</span> <span class="stat-value debt ${debtClass}">${debtDisplay} ${CURRENCY}</span></span>
+          </div>
+          <button class="pay-btn ${isPending ? 'pending' : ''}" data-name="${c.name}" data-phone="${c.phone}" data-debt="${debt}" ${payDisabled ? 'disabled' : ''}>
+            ${payText}
+          </button>
+        </div>
+      `;
+    }
+    mainContent.innerHTML = html;
+
+    // Обработчики на кнопки оплаты
+    document.querySelectorAll('.pay-btn:not([disabled])').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const name = this.dataset.name;
+        const phone = this.dataset.phone;
+        const debt = parseFloat(this.dataset.debt);
+        if (debt <= 0) return;
+        // Добавляем в очередь
+        pendingQueue.push({ name, phone, paid: debt });
+        saveQueue();
+        this.disabled = true;
+        this.textContent = t('payPending');
+        this.classList.add('pending');
+        // Если онлайн — сразу пытаемся отправить
+        if (isOnline) {
+          syncQueue();
+        } else {
+          updateStatus();
+        }
+      });
+    });
+  }
+
+  function updateStatus() {
+    const hasPending = pendingQueue.length > 0;
+    let text = '';
+    if (isOnline) {
+      text = hasPending ? '🟢 Онлайн · ' + t('syncPending') : t('syncOnline');
+      syncStatus.className = 'sync-status online';
+    } else {
+      text = hasPending ? '🔴 Офлайн · ' + t('syncPending') : t('syncOffline');
+      syncStatus.className = 'sync-status offline';
+    }
+    if (hasPending) text += ` (${pendingQueue.length})`;
+    syncStatus.textContent = text;
+  }
+
+  function showError(msg) {
+    errorToast.textContent = '⚠️ ' + msg;
+    errorToast.classList.add('show');
+    setTimeout(() => errorToast.classList.remove('show'), 5000);
+  }
+
+  // ---- Модалка ----
+  function openSettings() {
+    urlInput.value = currentUrl || '';
+    settingsModal.classList.add('active');
+  }
+  function closeSettings() {
+    settingsModal.classList.remove('active');
+  }
+  function saveSettings() {
+    const newUrl = urlInput.value.trim();
+    if (!newUrl) { alert(t('saveError')); return; }
+    try { new URL(newUrl); } catch(_) { alert(t('saveError')); return; }
+    saveUrl(newUrl);
+    closeSettings();
+    clients = [];
+    saveClients([]);
+    refreshData();
+    syncStatus.textContent = '✅ ' + t('saveSuccess');
+    syncStatus.className = 'sync-status online';
+    setTimeout(updateStatus, 2000);
+  }
+
+  // ---- События сети ----
+  function onOnline() {
+    isOnline = true;
+    updateStatus();
+    syncQueue().then(() => refreshData());
+  }
+  function onOffline() {
+    isOnline = false;
+    updateStatus();
+  }
+
+  // ---- Инициализация ----
+  function init() {
+    loadStorage();
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('cancelSettings').addEventListener('click', closeSettings);
+    document.getElementById('saveSettings').addEventListener('click', saveSettings);
+    refreshBtn.addEventListener('click', () => {
+      if (!currentUrl) { openSettings(); return; }
+      refreshData();
+    });
+    settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeSettings(); });
+
+    if (currentUrl) {
+      if (clients.length) renderList();
+      else renderSetup();
+      if (isOnline) refreshData();
+      else { updateStatus(); if (!clients.length) renderEmpty('Нет интернета и нет кэша.'); }
+      if (pendingQueue.length) syncQueue();
+    } else {
+      renderSetup();
+      updateStatus();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
